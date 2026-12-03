@@ -37,6 +37,10 @@ import {
   pianiBDaEseguire,
   rimuoviPianoB,
   spostaNodoCatena,
+  impostaInizio,
+  roadmapProgetto,
+  roadmapProgetti,
+  spostaNellOrdine,
   type AttributiTask,
   type Esito,
   type Filtri,
@@ -1178,5 +1182,115 @@ describe("catena di verifica: crea task da piano B", () => {
     const fatta = conStato(progetto, "fatta", "Imbiancare");
 
     expect(creaTaskDaPianoB(fatta, taskId, igrometro, ora).tipo).toBe("rifiutato");
+  });
+});
+
+// ---------- Roadmap ----------
+
+describe("ora d'inizio", () => {
+  it("si imposta, si cambia e si toglie", () => {
+    const progetto = progettoConTask("Leggere report");
+    const taskId = id(progetto, "Leggere report");
+
+    const impostata = ok(impostaInizio(progetto, taskId, "2026-12-03T10:00"));
+    expect(impostata.task[0].inizio).toBe("2026-12-03T10:00");
+
+    const tolta = ok(impostaInizio(impostata, taskId, null));
+    expect(tolta.task[0].inizio).toBeUndefined();
+  });
+
+  it("rifiuta un'ora non valida e le task fatte", () => {
+    const progetto = progettoConTask("Leggere report");
+    const taskId = id(progetto, "Leggere report");
+
+    expect(impostaInizio(progetto, taskId, "domani alle 10").tipo).toBe("rifiutato");
+    expect(impostaInizio(progetto, taskId, "2026-12-03T25:00").tipo).toBe("rifiutato");
+    expect(impostaInizio(conStato(progetto, "fatta", "Leggere report"), taskId, "2026-12-03T10:00").tipo).toBe("rifiutato");
+  });
+});
+
+describe("roadmap di un progetto", () => {
+  const titoliRoadmap = (progetto: Progetto) => roadmapProgetto(progetto).voci.map((v) => v.task.titolo);
+
+  it("mostra la catena della task in corso, fatte e da fare, e non le task scollegate", () => {
+    let p = progettoConTask("Leggere report", "Aggiornare report", "Verificare configurazione", "Comprare latte");
+    p = conDipendenze(p, ["Leggere report", "Aggiornare report"], ["Aggiornare report", "Verificare configurazione"]);
+    p = conStato(p, "fatta", "Leggere report");
+    p = conStato(p, "inCorso", "Aggiornare report");
+
+    const roadmap = roadmapProgetto(p);
+
+    expect(roadmap.attivo).toBe(true);
+    expect(titoliRoadmap(p)).toEqual(["Leggere report", "Aggiornare report", "Verificare configurazione"]);
+  });
+
+  it("la task che blocca viene prima anche se l'altra inizia prima, e l'orario in conflitto si segnala", () => {
+    let p = progettoConTask("Testare", "Configurare");
+    p = conDipendenze(p, ["Configurare", "Testare"]);
+    p = conStato(p, "inCorso", "Configurare");
+    p = ok(impostaInizio(p, id(p, "Testare"), "2026-12-03T09:00"));
+    p = ok(impostaInizio(p, id(p, "Configurare"), "2026-12-03T11:00"));
+
+    const voci = roadmapProgetto(p).voci;
+
+    expect(voci.map((v) => v.task.titolo)).toEqual(["Configurare", "Testare"]);
+    expect(voci.map((v) => v.orarioInConflitto)).toEqual([false, true]);
+  });
+
+  it("le task indipendenti vanno in ordine d'inizio, poi di priorità effettiva", () => {
+    let p = progettoConTask("Bassa", "Alta", "Alle 9", "Alle 8");
+    p = ok(modificaTask(p, id(p, "Bassa"), { priorita: "bassa" }));
+    p = ok(modificaTask(p, id(p, "Alta"), { priorita: "alta" }));
+    p = conStato(p, "inCorso", "Bassa", "Alta", "Alle 9", "Alle 8");
+    p = ok(impostaInizio(p, id(p, "Alle 9"), "2026-12-03T09:00"));
+    p = ok(impostaInizio(p, id(p, "Alle 8"), "2026-12-03T08:00"));
+
+    expect(titoliRoadmap(p)).toEqual(["Alle 8", "Alle 9", "Alta", "Bassa"]);
+  });
+
+  it("una task da fare con l'ora d'inizio porta in roadmap la sua catena", () => {
+    let p = progettoConTask("Preparare", "Presentare", "Altro");
+    p = conDipendenze(p, ["Preparare", "Presentare"]);
+    p = ok(impostaInizio(p, id(p, "Presentare"), "2026-12-03T15:00"));
+
+    const roadmap = roadmapProgetto(p);
+
+    expect(roadmap.attivo).toBe(true);
+    expect(titoliRoadmap(p)).toEqual(["Preparare", "Presentare"]);
+    expect(roadmap.voci.map((v) => v.bloccata)).toEqual([false, true]);
+  });
+
+  it("un progetto senza task in corso né orari mostra le task da fare non bloccate, per sceglierne una", () => {
+    let p = progettoConTask("Scegliere colore", "Imbiancare", "Fatta prima");
+    p = conDipendenze(p, ["Scegliere colore", "Imbiancare"]);
+    p = conStato(p, "fatta", "Fatta prima");
+
+    const roadmap = roadmapProgetto(p);
+
+    expect(roadmap.attivo).toBe(false);
+    expect(titoliRoadmap(p)).toEqual(["Scegliere colore"]);
+  });
+});
+
+describe("ordine dei progetti in roadmap", () => {
+  const progetto = (nome: string, inCorso: boolean) => {
+    const p = progettoConTask(`${nome} 1`);
+    return { ...(inCorso ? conStato(p, "inCorso", `${nome} 1`) : p), id: nome, nome };
+  };
+
+  it("prima i progetti attivi nell'ordine salvato, poi quelli fermi; i nuovi vanno in fondo al loro gruppo", () => {
+    const progetti = [progetto("Fenice", true), progetto("Casa", false), progetto("Handown", true), progetto("Nuovo", true)];
+
+    const ordinati = roadmapProgetti(progetti, ["Casa", "Handown", "Fenice"]);
+
+    expect(ordinati.map((r) => r.progetto.nome)).toEqual(["Handown", "Fenice", "Nuovo", "Casa"]);
+  });
+
+  it("trascinare un progetto lo sposta prima di quello su cui si lascia, o in fondo", () => {
+    const ordine = ["A", "B", "C", "D"];
+
+    expect(spostaNellOrdine(ordine, "D", "B")).toEqual(["A", "D", "B", "C"]);
+    expect(spostaNellOrdine(ordine, "A", null)).toEqual(["B", "C", "D", "A"]);
+    expect(spostaNellOrdine(["A"], "Nuovo", "A")).toEqual(["Nuovo", "A"]);
   });
 });

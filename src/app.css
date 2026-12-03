@@ -1206,3 +1206,383 @@ button.sezione-elimina {
   font-family: var(--mono);
   color: var(--testo-tenue);
 }
+
+/* ---------- Roadmap ---------- */
+/* Una colonna-pannello per progetto, con la linea verticale delle task. Stato e luci come i tasti dell'arcade:
+   fatta è un tasto schiacciato con la spia verde, in corso un tasto retroilluminato che pulsa. */
+.roadmap {
+  --ora: 58px;
+  --cerchio: 20px;
+  --stacco: 10px;
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.roadmap-testa {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 18px 20px 12px;
+}
+
+.roadmap-testa h2 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.roadmap-oggi {
+  margin: 0;
+  color: var(--testo-tenue);
+}
+
+.roadmap-colonne {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 14px;
+  min-height: 0;
+  padding: 4px 20px 24px;
+  overflow: auto;
+}
+
+.roadmap-colonne.trascinando {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.roadmap-colonna {
+  position: relative;
+  display: flex;
+  flex: 1 0 252px;
+  flex-direction: column;
+  max-width: 340px;
+  max-height: 100%;
+  border: 1px solid var(--bordo);
+  border-radius: 4px;
+  background: var(--superficie);
+  box-shadow: 0 4px 0 var(--bordo), 0 6px 14px var(--ombra);
+}
+
+.roadmap-colonna.prima-ferma {
+  margin-left: 18px;
+}
+
+.roadmap-colonna.ferma {
+  opacity: 0.8;
+}
+
+.roadmap-colonna.trascinata {
+  z-index: 2;
+  box-shadow: 0 10px 0 var(--bordo), 0 18px 30px var(--ombra);
+}
+
+.roadmap-colonna.cade-qui::before,
+.roadmap-fondo.cade-qui::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -9px;
+  width: 3px;
+  background: var(--accento);
+  box-shadow: 0 0 12px var(--bagliore);
+}
+
+.roadmap-fondo {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  width: 1px;
+}
+
+/* La testata è un tasto largo: si preme per chiudere, si afferra per spostare. */
+button.roadmap-colonna-testa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+}
+
+.roadmap-colonna.chiusa button.roadmap-colonna-testa {
+  border-radius: 3px;
+}
+
+.roadmap-colonna-nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--mono);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.roadmap-in-corso {
+  display: inline-flex;
+}
+
+.pallino-in-corso {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--viola);
+  box-shadow: 0 0 8px var(--viola);
+  animation: spia-in-corso 1.1s ease-in-out infinite;
+}
+
+@keyframes spia-in-corso {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.roadmap-chevron {
+  transition: rotate 120ms;
+}
+
+.roadmap-colonna.chiusa .roadmap-chevron {
+  rotate: -90deg;
+}
+
+.roadmap-colonna-corpo {
+  padding: 14px 12px 10px 4px;
+  overflow-y: auto;
+}
+
+.roadmap-nota {
+  margin: 0 8px 12px;
+  color: var(--testo-tenue);
+}
+
+.roadmap-linea {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tappa {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--ora) var(--cerchio) minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--stacco);
+  padding-bottom: 24px;
+}
+
+.tappa:last-child {
+  padding-bottom: 4px;
+}
+
+.tappa[class*="tratto-"]::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--cerchio) + 5px);
+  bottom: 3px;
+  left: calc(var(--ora) + var(--stacco) + var(--cerchio) / 2 - 1.5px);
+  width: 3px;
+}
+
+.tappa.tratto-percorso::after {
+  background: var(--linea);
+}
+
+.tappa.tratto-corrente::after {
+  background: linear-gradient(var(--linea), var(--viola));
+}
+
+.tappa.tratto-aspetta::after {
+  background: radial-gradient(circle, var(--testo-spento) 1.2px, transparent 1.7px) center top / 3px 7px repeat-y;
+}
+
+.tappa-ora {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  min-height: var(--cerchio);
+}
+
+/* L'orario è una scritta, non un tasto: piatto, in monospazio come i display. */
+button.tappa-orario {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin: -1px -6px 0 0;
+  padding: 1px 6px;
+  background: none;
+  box-shadow: none;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--testo-tenue);
+}
+
+button.tappa-orario:hover:not(:disabled) {
+  background: var(--incasso);
+  color: var(--testo);
+}
+
+button.tappa-orario:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+
+button.tappa-orario:disabled {
+  opacity: 1;
+}
+
+.tappa-orario.vuoto {
+  color: var(--testo-disattivo);
+}
+
+.tappa-giorno {
+  font-size: 11px;
+  color: var(--testo-spento);
+}
+
+.tappa-giorno.passato {
+  color: var(--ambra);
+}
+
+.tappa-orario.in-conflitto .tappa-ore {
+  color: var(--ambra);
+  text-decoration: underline wavy;
+  text-underline-offset: 3px;
+}
+
+.campo-inizio {
+  display: flex;
+}
+
+.campo-inizio input {
+  flex: 1;
+  min-width: 0;
+}
+
+.tappa-ora .campo-inizio {
+  position: absolute;
+  top: -4px;
+  left: -8px;
+  z-index: 3;
+  width: 200px;
+}
+
+.tappa-perno {
+  display: flex;
+  justify-content: center;
+}
+
+/* Il cerchio: un tasto tondo. Da fare sporge, in corso si accende di viola, fatta resta schiacciato con la spia verde. */
+.tappa-cerchio {
+  display: grid;
+  place-items: center;
+  width: var(--cerchio);
+  height: var(--cerchio);
+  border-radius: 50%;
+}
+
+button.tappa-cerchio {
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: 0 3px 0 var(--tasto-base), 0 4px 8px var(--ombra);
+}
+
+button.tappa-cerchio:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--tasto-base);
+}
+
+.tappa.bloccata.stato-daFare button.tappa-cerchio {
+  opacity: 0.6;
+}
+
+.tappa.stato-inCorso button.tappa-cerchio {
+  background: linear-gradient(var(--viola), color-mix(in srgb, var(--viola) 70%, var(--nero)));
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--viola) 45%, var(--nero)), 0 0 14px var(--viola);
+  animation: tasto-in-corso 1.1s ease-in-out infinite;
+}
+
+@keyframes tasto-in-corso {
+  50% {
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--viola) 45%, var(--nero)), 0 0 4px var(--viola);
+  }
+}
+
+.tappa-nucleo {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--su-colore);
+}
+
+.tappa.stato-fatta .tappa-cerchio {
+  margin-top: 2px;
+  background: var(--linea);
+  box-shadow: inset 0 2px 3px var(--ombra);
+}
+
+.tappa-spunta {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: var(--verde);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px var(--verde));
+}
+
+.tappa-testo {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.tappa-titolo {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.tappa.stato-inCorso .tappa-titolo {
+  font-weight: 700;
+}
+
+.tappa.stato-fatta .tappa-titolo {
+  color: var(--testo-spento);
+}
+
+.tappa-segni {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 11px;
+}
+
+.tappa-priorita {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--priorita);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tappa.stato-inCorso button.tappa-cerchio,
+  .pallino-in-corso {
+    animation-duration: 1.1s !important;
+    animation-iteration-count: infinite !important;
+  }
+}

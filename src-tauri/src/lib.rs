@@ -19,6 +19,8 @@ const CHIAVE_STILE: &str = "stile";
 const CHIAVE_TEMA: &str = "tema";
 const CHIAVE_COLORI: &str = "colori";
 const CHIAVE_CRT: &str = "crt";
+const CHIAVE_ORDINE_ROADMAP: &str = "ordine_roadmap";
+const CHIAVE_ROADMAP_CHIUSE: &str = "roadmap_chiuse";
 
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -35,6 +37,9 @@ struct DatiSalvati {
     colori: Option<String>,
     // Intensità dell'effetto CRT da 0 a 100; assente finché non si regola (l'interfaccia parte da 0).
     crt: Option<u32>,
+    // Roadmap: ordine dei progetti scelto trascinando, e progetti chiusi al solo nome. Id di progetto, in JSON.
+    ordine_roadmap: Vec<String>,
+    roadmap_chiuse: Vec<String>,
 }
 
 fn apri(percorso: &std::path::Path) -> rusqlite::Result<Connection> {
@@ -69,7 +74,12 @@ fn carica(conn: &Connection) -> rusqlite::Result<DatiSalvati> {
     let tema = leggi(CHIAVE_TEMA)?;
     let colori = leggi(CHIAVE_COLORI)?;
     let crt = leggi(CHIAVE_CRT)?.and_then(|v| v.parse().ok());
-    Ok(DatiSalvati { progetti, ultimo_progetto_id, giorni_presto_alta, stile, tema, colori, crt })
+    let elenco = |chiave: &str| -> rusqlite::Result<Vec<String>> {
+        Ok(leggi(chiave)?.and_then(|v| serde_json::from_str(&v).ok()).unwrap_or_default())
+    };
+    let ordine_roadmap = elenco(CHIAVE_ORDINE_ROADMAP)?;
+    let roadmap_chiuse = elenco(CHIAVE_ROADMAP_CHIUSE)?;
+    Ok(DatiSalvati { progetti, ultimo_progetto_id, giorni_presto_alta, stile, tema, colori, crt, ordine_roadmap, roadmap_chiuse })
 }
 
 fn salva(conn: &Connection, progetto: &Value) -> Result<(), String> {
@@ -159,6 +169,23 @@ fn imposta_crt(db: State<Db>, crt: u32) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+fn scrivi_elenco(db: &State<Db>, chiave: &str, ids: &[String]) -> Result<(), String> {
+    let testo = serde_json::to_string(ids).map_err(|e| e.to_string())?;
+    scrivi_impostazione(&db.0.lock().unwrap(), chiave, &testo)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn imposta_ordine_roadmap(db: State<Db>, ordine: Vec<String>) -> Result<(), String> {
+    scrivi_elenco(&db, CHIAVE_ORDINE_ROADMAP, &ordine)
+}
+
+#[tauri::command]
+fn imposta_roadmap_chiuse(db: State<Db>, chiuse: Vec<String>) -> Result<(), String> {
+    scrivi_elenco(&db, CHIAVE_ROADMAP_CHIUSE, &chiuse)
+}
+
 #[tauri::command]
 fn esporta_dati(db: State<Db>, percorso: PathBuf) -> Result<(), String> {
     backup::esporta(&db.0.lock().unwrap(), &percorso)
@@ -204,6 +231,8 @@ pub fn run() {
             imposta_tema,
             imposta_colori,
             imposta_crt,
+            imposta_ordine_roadmap,
+            imposta_roadmap_chiuse,
             esporta_dati,
             importa_dati
         ])

@@ -48,6 +48,8 @@ export type Task = AttributiTask & {
   prestoAltaScadutaIl?: string;
   // Sezione del grafo in cui sta la task: al più una.
   sezioneId?: string;
+  // Ora d'inizio pianificata, in ora locale «AAAA-MM-GGTHH:MM» (come un <input type="datetime-local">).
+  inizio?: string;
 };
 
 // Sezione: un gruppo di task con un nome, disegnato nel grafo come una cornice intorno a loro.
@@ -782,4 +784,126 @@ function scollegaDaPianiB(task: Task, eliminataId: string): Task {
       }),
     })),
   };
+}
+
+// ---------- Roadmap ----------
+
+// L'ora d'inizio è in ora locale, senza fuso: «2026-12-03T10:00». null la toglie.
+export function impostaInizio(progetto: Progetto, taskId: string, inizio: string | null): Esito {
+  const task = progetto.task.find((t) => t.id === taskId);
+  if (!task) return rifiutato("La task non esiste più.");
+  if (task.stato === "fatta") return rifiutato("Una task fatta non si modifica: riaprila prima.");
+  if (inizio !== null && !inizioValido(inizio)) return rifiutato("Ora d'inizio non valida.");
+  const aggiornata: Task = { ...task };
+  if (inizio === null) delete aggiornata.inizio;
+  else aggiornata.inizio = inizio;
+  return { tipo: "ok", progetto: { ...progetto, task: progetto.task.map((t) => (t.id === taskId ? aggiornata : t)) } };
+}
+
+function inizioValido(inizio: string): boolean {
+  const parti = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(inizio);
+  if (!parti) return false;
+  const [anno, mese, giorno, ore, minuti] = parti.slice(1).map(Number);
+  const data = new Date(anno, mese - 1, giorno, ore, minuti);
+  // Date corregge da sola i valori fuori misura (31 febbraio, 25:00): se qualcosa cambia, l'ora non esisteva.
+  return data.getFullYear() === anno && data.getMonth() === mese - 1 && data.getDate() === giorno && data.getHours() === ore && data.getMinutes() === minuti;
+}
+
+export type VoceRoadmap = {
+  task: Task;
+  // Priorità effettiva, con le regole applicate.
+  priorita: Priorita;
+  bloccata: boolean;
+  // L'ora d'inizio viene prima di quella di una task da cui dipende: la dipendenza vince, l'orario si segnala.
+  orarioInConflitto: boolean;
+};
+
+// «attivo»: il progetto ha task in corso o task da fare con l'ora d'inizio.
+export type RoadmapProgetto = { progetto: Progetto; attivo: boolean; voci: VoceRoadmap[] };
+
+// Task raggiungibili seguendo le dipendenze in un verso, partendo da «da» (escluso).
+function raggiungibili(progetto: Progetto, da: string, verso: "bloccanti" | "dipendenti"): Set<string> {
+  const visti = new Set<string>();
+  const pila = [da];
+  while (pila.length > 0) {
+    const corrente = pila.pop()!;
+    for (const d of progetto.dipendenze) {
+      const [qui, la] = verso === "bloccanti" ? [d.dipendenteId, d.bloccanteId] : [d.bloccanteId, d.dipendenteId];
+      if (qui === corrente && !visti.has(la)) {
+        visti.add(la);
+        pila.push(la);
+      }
+    }
+  }
+  return visti;
+}
+
+// La linea di un progetto. Con task attive (in corso, o da fare con l'ora d'inizio) mostra loro e tutta la loro catena:
+// le task da cui dipendono e quelle che dipendono da loro, fatte o da fare. Senza, le task da fare che si possono
+// cominciare subito, per sceglierne una.
+// Ordine: una task viene sempre dopo quelle da cui dipende, anche indirettamente. Tra le task libere di andare
+// vengono prima le fatte, poi quelle con l'ora d'inizio (la più presto per prima), poi la priorità effettiva più alta.
+export function roadmapProgetto(progetto: Progetto): RoadmapProgetto {
+  const semi = progetto.task.filter((t) => t.stato === "inCorso" || (t.stato === "daFare" && t.inizio !== undefined));
+  const attivo = semi.length > 0;
+  const incluse = new Set<string>();
+  if (attivo) {
+    for (const s of semi) {
+      incluse.add(s.id);
+      for (const id of raggiungibili(progetto, s.id, "bloccanti")) incluse.add(id);
+      for (const id of raggiungibili(progetto, s.id, "dipendenti")) incluse.add(id);
+    }
+  } else {
+    for (const t of progetto.task) if (t.stato === "daFare" && !bloccata(progetto, t.id)) incluse.add(t.id);
+  }
+
+  const effettive = prioritaEffettive(progetto);
+  const task = progetto.task.filter((t) => incluse.has(t.id));
+  const prima = new Map(task.map((t) => [t.id, [...raggiungibili(progetto, t.id, "bloccanti")].filter((id) => incluse.has(id))]));
+  const chiave = (t: Task) => [t.stato === "fatta" ? 0 : 1, t.inizio ?? "\uffff", livello(effettive.get(t.id)!.priorita)] as const;
+  const confronta = (a: Task, b: Task) => {
+    const [ka, kb] = [chiave(a), chiave(b)];
+    for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] < kb[i] ? -1 : 1;
+    return 0;
+  };
+
+  // Ordinamento topologico: a ogni passo, tra le task che hanno già davanti tutte le loro bloccanti, la prima per chiave.
+  const ordinate: Task[] = [];
+  const messe = new Set<string>();
+  while (ordinate.length < task.length) {
+    const pronte = task.filter((t) => !messe.has(t.id) && prima.get(t.id)!.every((id) => messe.has(id)));
+    const scelta = pronte.reduce((a, b) => (confronta(b, a) < 0 ? b : a));
+    ordinate.push(scelta);
+    messe.add(scelta.id);
+  }
+
+  const perId = new Map(task.map((t) => [t.id, t]));
+  const voci = ordinate.map((t) => ({
+    task: t,
+    priorita: effettive.get(t.id)!.priorita,
+    bloccata: bloccata(progetto, t.id),
+    orarioInConflitto:
+      t.inizio !== undefined && prima.get(t.id)!.some((id) => (perId.get(id)!.inizio ?? "") > t.inizio!),
+  }));
+  return { progetto, attivo, voci };
+}
+
+// Le linee di tutti i progetti: prima gli attivi, poi i fermi; dentro ogni gruppo l'ordine scelto trascinando,
+// e i progetti che non ci sono ancora in fondo, nell'ordine in cui sono stati creati.
+export function roadmapProgetti(progetti: Progetto[], ordine: string[]): RoadmapProgetto[] {
+  const posto = (p: Progetto) => {
+    const i = ordine.indexOf(p.id);
+    return i === -1 ? ordine.length : i;
+  };
+  const roadmap = progetti.map(roadmapProgetto);
+  const gruppo = (attivo: boolean) =>
+    roadmap.filter((r) => r.attivo === attivo).sort((a, b) => posto(a.progetto) - posto(b.progetto));
+  return [...gruppo(true), ...gruppo(false)];
+}
+
+// Sposta «id» subito prima di «primaDi», o in fondo con null.
+export function spostaNellOrdine(ordine: string[], id: string, primaDi: string | null): string[] {
+  const resto = ordine.filter((x) => x !== id);
+  const i = primaDi === null ? -1 : resto.indexOf(primaDi);
+  return i === -1 ? [...resto, id] : [...resto.slice(0, i), id, ...resto.slice(i)];
 }

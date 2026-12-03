@@ -52,6 +52,14 @@ Da fare quando le altre sono esaurite, o in un giorno cuscinetto.
 
 ## Vista
 
+**Roadmap**:
+Vista di tutti i progetti insieme, una colonna per progetto: la linea verticale delle task in corso e della loro catena di dipendenze, fatte e da fare, con le bloccanti sempre prima. Un clic sul cerchio fa avanzare lo stato, come nel grafo.
+_Avoid_: timeline, agenda
+
+**Ora d'inizio**:
+Quando si pensa di cominciare una task, per pianificare la giornata. Una task da fare con l'ora d'inizio entra nella roadmap come se fosse in corso; la dipendenza vince sempre sull'orario.
+_Avoid_: scadenza
+
 **Focus su una task**:
 Vista del grafo ridotta a una task, alle sue dipendenze e ai suoi rischi.
 _Avoid_: zoom, filtro

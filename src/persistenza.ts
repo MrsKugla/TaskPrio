@@ -18,6 +18,9 @@ export type DatiSalvati = {
   colori: Colori | null;
   // Intensità dell'effetto CRT, da 0 (spento) a 100.
   crt: number | null;
+  // Roadmap: ordine dei progetti (id) scelto trascinando e progetti chiusi al solo nome.
+  ordineRoadmap: string[];
+  roadmapChiuse: string[];
 };
 
 export const caricaDati = () => invoke<DatiSalvati>("carica_dati");
@@ -29,6 +32,8 @@ export const impostaStile = (stile: Stile) => invoke<void>("imposta_stile", { st
 export const impostaTema = (tema: Tema) => invoke<void>("imposta_tema", { tema });
 export const impostaColori = (colori: Colori) => invoke<void>("imposta_colori", { colori });
 export const impostaCrt = (crt: number) => invoke<void>("imposta_crt", { crt });
+export const impostaOrdineRoadmap = (ordine: string[]) => invoke<void>("imposta_ordine_roadmap", { ordine });
+export const impostaRoadmapChiuse = (chiuse: string[]) => invoke<void>("imposta_roadmap_chiuse", { chiuse });
 export const esportaDati = (percorso: string) => invoke<void>("esporta_dati", { percorso });
 // Sostituisce tutti i dati con quelli del file, dopo averne salvato una copia in «backupAutomatico».
 // Un file non valido viene rifiutato con un messaggio e i dati restano com'erano.

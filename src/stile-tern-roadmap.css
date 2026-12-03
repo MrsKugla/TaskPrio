@@ -1,0 +1,1052 @@
+/* Stile «tern» della Roadmap: una colonna della board di tern-ui (t-lane) per progetto, con dentro una linea verticale.
+   Cerchi e tratti dicono lo stato: fatta piena con la spunta, in corso accesa e in movimento, da fare un anello vuoto.
+   Solo token di tern-ui: con i colori Titanium cambia tutto da sé. */
+
+.roadmap {
+  --colonna: 252px;
+  --ora: 58px;
+  --cerchio: 18px;
+  --su: 1px; /* il cerchio scende di poco, per stare in asse con la prima riga del titolo */
+  --stacco: 10px;
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.roadmap-testa {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 14px;
+  padding: 26px 24px 18px;
+}
+
+.roadmap-testa .t-page-title {
+  margin: 0;
+}
+
+.roadmap-oggi {
+  margin: 0;
+  font: var(--text-label);
+  color: var(--t3);
+}
+
+.roadmap-oggi::first-letter {
+  text-transform: uppercase;
+}
+
+/* Le colonne scorrono in orizzontale; ognuna scorre in verticale per conto suo se la linea è lunga. */
+.roadmap-colonne {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 0;
+  padding: 0 24px 24px;
+  overflow: auto;
+}
+
+.roadmap-colonne.trascinando {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.roadmap-colonna {
+  position: relative;
+  flex: 1 0 var(--colonna);
+  max-width: 340px;
+  max-height: 100%;
+  animation: colonna-entra var(--dur-release) var(--out) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+  transition:
+    box-shadow var(--dur-state) var(--ease),
+    opacity var(--dur-state) var(--ease);
+}
+
+@keyframes colonna-entra {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* I progetti fermi vengono dopo un filo verticale e restano più quieti finché non ci si passa sopra. */
+.roadmap-colonna.prima-ferma {
+  margin-left: 14px;
+}
+
+.roadmap-colonna.prima-ferma::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: -13px;
+  width: 1px;
+  background: var(--l2);
+}
+
+.roadmap-colonna.ferma:not(:hover, :focus-within) .roadmap-colonna-corpo {
+  opacity: 0.72;
+}
+
+/* Testata: la testata della colonna di tern-ui, ma è un bottone che si afferra. */
+.roadmap-colonna-testa.t-lane-head {
+  width: 100%;
+  border: 0;
+  border-radius: var(--r-card);
+  background: transparent;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+}
+
+.roadmap-colonna-testa:hover {
+  background: var(--l1);
+}
+
+.roadmap-colonna-testa:focus-visible {
+  box-shadow: var(--sel-ring);
+}
+
+.roadmap-colonna-nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: var(--text-title);
+  letter-spacing: var(--track-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.roadmap-in-corso {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.roadmap-chevron {
+  display: inline-flex;
+  color: var(--t3);
+  transition: rotate var(--dur-turn) var(--ease);
+}
+
+.roadmap-colonna.chiusa .roadmap-chevron {
+  rotate: -90deg;
+}
+
+/* Colonna afferrata: si stacca dal tavolo e segue il puntatore. */
+.roadmap-colonna.trascinata {
+  z-index: 2;
+  box-shadow: var(--pop-shadow);
+  background: var(--panel);
+  transition: none;
+}
+
+.roadmap-colonna.trascinata .roadmap-colonna-testa {
+  cursor: grabbing;
+}
+
+/* Dove cadrà: una linea d'accento accesa davanti alla colonna, o in fondo. */
+.roadmap-colonna.cade-qui::before,
+.roadmap-fondo.cade-qui::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -6px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  box-shadow: 0 0 10px 1px rgb(from var(--accent) r g b / 55%);
+}
+
+.roadmap-fondo {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  width: 1px;
+}
+
+.roadmap-colonna-corpo {
+  padding: 4px 12px 14px 4px;
+  overflow-y: auto;
+  transition: opacity var(--dur-state) var(--ease);
+}
+
+.roadmap-nota {
+  margin: 4px 8px 12px;
+  font: var(--text-small);
+  color: var(--t3);
+}
+
+/* ---------- La linea ---------- */
+.roadmap-linea {
+  margin: 0;
+  padding: 6px 0 0;
+  list-style: none;
+}
+
+.tappa {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--ora) var(--cerchio) minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--stacco);
+  padding-bottom: 26px;
+}
+
+.tappa:last-child {
+  padding-bottom: 4px;
+}
+
+/* Il tratto verso la tappa dopo: parte sotto il cerchio e arriva appena sopra il prossimo. */
+.tappa[class*="tratto-"]::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--su) + var(--cerchio) + 4px);
+  bottom: calc(4px - var(--su));
+  left: calc(var(--ora) + var(--stacco) + var(--cerchio) / 2 - 1px);
+  width: 2px;
+  border-radius: 1px;
+}
+
+.tappa.tratto-percorso::after {
+  background: var(--t3);
+}
+
+/* Verso la task in corso: il tratto prende il suo colore e una luce ci scorre dentro, dall'alto in basso. */
+.tappa.tratto-corrente::after {
+  background:
+    linear-gradient(transparent 0%, rgb(255 255 255 / 70%) 50%, transparent 100%) 0 -24px / 100% 24px no-repeat,
+    linear-gradient(var(--t3), var(--live));
+  animation: tratto-scorre 1.6s var(--ease) infinite;
+}
+
+@keyframes tratto-scorre {
+  to {
+    background-position:
+      0 calc(100% + 24px),
+      0 0;
+  }
+}
+
+/* Ancora da fare: puntini, come nella bozza. */
+.tappa.tratto-aspetta::after {
+  left: calc(var(--ora) + var(--stacco) + var(--cerchio) / 2 - 1.5px);
+  width: 3px;
+  border-radius: 0;
+  background: radial-gradient(circle, var(--t4) 1.1px, transparent 1.6px) center top / 3px 7px repeat-y;
+}
+
+/* ---------- Ora d'inizio ---------- */
+.tappa-ora {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  min-height: calc(var(--cerchio) + var(--su) * 2);
+}
+
+.tappa-orario {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  min-width: 0;
+  margin: -2px -6px 0 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--r-chip);
+  background: transparent;
+  font: var(--text-figure);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  color: var(--t2);
+  cursor: pointer;
+  transition: background var(--dur-state) var(--ease), color var(--dur-state) var(--ease);
+}
+
+.tappa-orario:hover:not(:disabled) {
+  background: var(--l2);
+  color: var(--t1);
+}
+
+.tappa-orario:focus-visible {
+  box-shadow: var(--sel-ring);
+}
+
+.tappa-orario:disabled {
+  cursor: default;
+}
+
+.tappa-ore {
+  font-size: 12.5px;
+}
+
+.tappa-giorno {
+  font: var(--text-micro);
+  color: var(--t3);
+}
+
+.tappa-giorno.passato {
+  color: var(--warn-ink);
+}
+
+/* Senza orario: solo l'orologio, che compare pieno passando sulla tappa. */
+.tappa-orario.vuoto {
+  color: var(--t4);
+}
+
+.tappa:hover .tappa-orario.vuoto:not(:disabled) {
+  color: var(--t2);
+}
+
+.tappa-orario .ico {
+  width: 14px;
+  height: 14px;
+}
+
+/* L'orario viene prima di quello di una task da cui dipende: lo dice il colore d'attenzione. */
+.tappa-orario.in-conflitto .tappa-ore {
+  color: var(--warn-ink);
+  text-decoration: underline wavy rgb(from var(--warn) r g b / 70%);
+  text-underline-offset: 3px;
+}
+
+.tappa.stato-fatta .tappa-orario {
+  color: var(--t3);
+}
+
+/* Il campo per l'orario si apre sopra la riga, senza spostare la linea. */
+.tappa-ora .campo-inizio {
+  position: absolute;
+  top: -6px;
+  left: -8px;
+  z-index: 3;
+  width: 206px;
+}
+
+/* Sopra la linea il campo è pieno: il fondo a incavo di tern-ui è trasparente e lascerebbe vedere cerchio e titolo. */
+.tappa-ora .campo-inizio .t-input {
+  background: var(--card);
+  box-shadow: var(--field-ring), var(--pop-shadow);
+}
+
+/* ---------- Il cerchio ---------- */
+.tappa-perno {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--su);
+}
+
+.tappa-cerchio {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--cerchio);
+  height: var(--cerchio);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 2px var(--t4);
+  color: var(--t1);
+  transition:
+    box-shadow var(--dur-state) var(--ease),
+    background var(--dur-state) var(--ease),
+    scale var(--dur-release) var(--spring);
+}
+
+button.tappa-cerchio {
+  cursor: pointer;
+}
+
+button.tappa-cerchio:active {
+  scale: 0.86;
+  transition-duration: var(--dur-press);
+}
+
+button.tappa-cerchio:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Da fare: passandoci sopra l'anello si tinge del colore «in corso», cioè di quello che diventerà. */
+.tappa.stato-daFare button.tappa-cerchio:hover {
+  scale: 1.12;
+  box-shadow:
+    inset 0 0 0 2px var(--live),
+    0 0 0 4px rgb(from var(--live) r g b / 14%);
+}
+
+/* Bloccata: l'anello resta più tenue, ma si può comunque mettere in corso (chiede conferma). */
+.tappa.bloccata.stato-daFare .tappa-cerchio {
+  box-shadow: inset 0 0 0 1.5px var(--t4);
+  background: transparent;
+}
+
+/* In corso: anello acceso del colore «in corso» di tern, un arco che gira e un alone che respira. */
+.tappa.stato-inCorso .tappa-cerchio {
+  background: rgb(from var(--live) r g b / 14%);
+  box-shadow:
+    inset 0 0 0 2px var(--live),
+    0 0 0 4px rgb(from var(--live) r g b / 16%),
+    0 0 18px 2px rgb(from var(--live) r g b / 45%);
+  animation: cerchio-respira 2.2s var(--ease) infinite;
+}
+
+.tappa.stato-inCorso .tappa-cerchio::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 62%, var(--live) 92%, transparent 100%);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), rgb(0 0 0) calc(100% - 1.5px));
+  animation: arco-gira 1.4s linear infinite;
+}
+
+@keyframes cerchio-respira {
+  50% {
+    box-shadow:
+      inset 0 0 0 2px var(--live),
+      0 0 0 6px rgb(from var(--live) r g b / 10%),
+      0 0 26px 4px rgb(from var(--live) r g b / 30%);
+  }
+}
+
+@keyframes arco-gira {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.tappa-nucleo {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--live);
+  box-shadow: 0 0 8px var(--live);
+  transition: scale var(--dur-turn) var(--ease), opacity var(--dur-turn) var(--ease);
+}
+
+/* Passandoci sopra si vede cosa succede col clic: il nucleo lascia il posto alla spunta. */
+.tappa.stato-inCorso button.tappa-cerchio:hover {
+  scale: 1.12;
+}
+
+.tappa.stato-inCorso button.tappa-cerchio:hover .tappa-nucleo {
+  scale: 0;
+  opacity: 0;
+}
+
+.tappa.stato-inCorso button.tappa-cerchio::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 5px;
+  margin-top: -2px;
+  border: solid var(--ok);
+  border-width: 0 0 2px 2px;
+  rotate: -45deg;
+  scale: 0.4;
+  opacity: 0;
+  transition: scale var(--dur-turn) var(--spring), opacity var(--dur-turn) var(--ease);
+}
+
+.tappa.stato-inCorso button.tappa-cerchio:hover::after {
+  scale: 1;
+  opacity: 1;
+}
+
+/* Fatta: pieno nell'inchiostro, con la spunta che si disegna nel colore «riuscito». */
+.tappa.stato-fatta .tappa-cerchio {
+  background: var(--t1);
+  box-shadow: 0 0 0 3px rgb(from var(--ok) r g b / 0%);
+  animation: fatta-lampo 0.7s var(--out);
+}
+
+@keyframes fatta-lampo {
+  from {
+    box-shadow: 0 0 0 0 rgb(from var(--ok) r g b / 55%);
+  }
+
+  to {
+    box-shadow: 0 0 0 10px rgb(from var(--ok) r g b / 0%);
+  }
+}
+
+.tappa-spunta {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 12;
+  stroke-dashoffset: 0;
+  animation: spunta-disegna 0.42s var(--out) 0.08s backwards;
+}
+
+@keyframes spunta-disegna {
+  from {
+    stroke-dashoffset: 12;
+  }
+}
+
+/* ---------- Titolo ---------- */
+.tappa-testo {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding-top: calc(var(--su) + (var(--cerchio) - 18px) / 2);
+}
+
+.tappa-titolo {
+  min-width: 0;
+  font: 500 13.5px/18px var(--sans);
+  letter-spacing: var(--track);
+  color: var(--t1);
+  overflow-wrap: break-word;
+}
+
+.tappa.stato-daFare .tappa-titolo {
+  color: var(--t2);
+}
+
+.tappa.stato-inCorso .tappa-titolo {
+  font-weight: 600;
+  color: var(--t1);
+}
+
+.tappa.stato-fatta .tappa-titolo {
+  color: var(--t3);
+}
+
+.tappa-segni {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 18px;
+  margin-left: auto;
+}
+
+.tappa-priorita {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--priorita);
+}
+
+.tappa-bloccata {
+  display: inline-flex;
+  color: var(--t3);
+}
+
+.tappa-bloccata .ico {
+  width: 13px;
+  height: 13px;
+}
+
+/* «Riduci il movimento» di Windows: tern-ui ferma tutto. L'in corso però dice qualcosa: resta acceso e si muove,
+   come la task in corso nel grafo. Le entrate e la spunta che si disegna invece si fermano. */
+@media (prefers-reduced-motion: reduce) {
+  .tappa.stato-inCorso .tappa-cerchio,
+  .tappa.stato-inCorso .tappa-cerchio::before,
+  .tappa.tratto-corrente::after {
+    animation-iteration-count: infinite !important;
+  }
+
+  .tappa.stato-inCorso .tappa-cerchio {
+    animation-duration: 2.2s !important;
+  }
+
+  .tappa.stato-inCorso .tappa-cerchio::before {
+    animation-duration: 1.4s !important;
+  }
+
+  .tappa.tratto-corrente::after {
+    animation-duration: 1.6s !important;
+  }
+}
+
+/* ---------- Campo dell'ora d'inizio e calendario ---------- */
+/* Il campo di Windows resta per scrivere; la sua icona e il suo calendario lasciano il posto a quelli di tern. */
+.campo-inizio {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.campo-inizio .t-input {
+  flex: 1;
+  min-width: 0;
+  padding-right: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.campo-inizio .t-input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.campo-inizio .t-input::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+}
+
+.campo-inizio .t-input::-webkit-datetime-edit-text {
+  color: var(--t3);
+}
+
+.campo-inizio .t-input::-webkit-datetime-edit-day-field:focus,
+.campo-inizio .t-input::-webkit-datetime-edit-month-field:focus,
+.campo-inizio .t-input::-webkit-datetime-edit-year-field:focus,
+.campo-inizio .t-input::-webkit-datetime-edit-hour-field:focus,
+.campo-inizio .t-input::-webkit-datetime-edit-minute-field:focus {
+  border-radius: 3px;
+  background: rgb(from var(--accent) r g b / 22%);
+  color: var(--t1);
+}
+
+.campo-inizio-apri {
+  position: absolute;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-chip);
+  background: transparent;
+  color: var(--t3);
+  cursor: pointer;
+  transition: background var(--dur-state) var(--ease), color var(--dur-state) var(--ease);
+}
+
+.campo-inizio-apri:hover,
+.campo-inizio-apri[aria-expanded="true"] {
+  background: var(--l2);
+  color: var(--t1);
+}
+
+.campo-inizio-apri .ico {
+  width: 14px;
+  height: 14px;
+}
+
+/* Il pannello: vetro dei menu di tern-ui, nello strato in cima (popover) e posizionato dal codice. */
+.calendario.t-pop[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font: var(--text-ui);
+  color: var(--t1);
+}
+
+.calendario:focus-visible {
+  outline: none;
+}
+
+.calendario.sopra {
+  transform-origin: 0 100%;
+}
+
+.cal-corpo {
+  display: flex;
+  height: 284px;
+}
+
+.cal-data {
+  display: flex;
+  flex-direction: column;
+  width: 252px;
+  padding: 8px 8px 6px;
+}
+
+.cal-testa {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 30px;
+  margin-bottom: 4px;
+}
+
+.cal-mese-anno {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: var(--r-chip);
+  background: transparent;
+  font: var(--text-title);
+  letter-spacing: var(--track-title);
+  color: var(--t1);
+  cursor: pointer;
+}
+
+.cal-mese-anno::first-letter {
+  text-transform: uppercase;
+}
+
+.cal-mese-anno .ico {
+  width: 13px;
+  height: 13px;
+  color: var(--t3);
+  transition: rotate var(--dur-turn) var(--ease);
+}
+
+.cal-mese-anno[aria-expanded="true"] .ico {
+  rotate: 180deg;
+}
+
+.cal-mese-anno:hover {
+  background: var(--l1);
+}
+
+.cal-frecce {
+  display: inline-flex;
+  gap: 2px;
+}
+
+/* I giorni: sette colonne, il lunedì per primo. */
+.cal-griglia {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: 30px;
+  align-items: center;
+  justify-items: center;
+}
+
+.cal-settimana {
+  font: var(--text-meta);
+  color: var(--t3);
+}
+
+.cal-giorno {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-chip);
+  background: transparent;
+  font: var(--text-figure);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--t1);
+  cursor: pointer;
+}
+
+.cal-giorno.fuori {
+  color: var(--t4);
+}
+
+.cal-giorno:focus-visible {
+  box-shadow: var(--sel-ring);
+}
+
+/* Oggi: un punto d'accento sotto il numero. */
+.cal-giorno.oggi::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* Scelta: vetro d'accento con anello sottile, sollevato da un'ombra d'accento sotto (come un bottone premuto
+   a metà). Il bagliore resta al passaggio del mouse. Testo nell'inchiostro d'accento: leggibile in tutti i temi. */
+.cal-giorno[aria-selected="true"],
+.cal-mese[aria-selected="true"],
+.cal-voce-ora[aria-selected="true"] {
+  background: rgb(from var(--accent) r g b / 16%);
+  color: var(--accent-ink);
+  font-weight: 600;
+  box-shadow:
+    inset 0 0 0 1px rgb(from var(--accent) r g b / 65%),
+    0 7px 14px -5px rgb(from var(--accent) r g b / 75%);
+  transition: box-shadow var(--dur-state) var(--ease), background var(--dur-state) var(--ease);
+}
+
+.cal-giorno[aria-selected="true"]::after {
+  background: var(--accent-ink);
+}
+
+/* Passaggio del mouse: fondo più chiaro, filo d'inchiostro e un bagliore d'accento leggero tutto intorno. */
+.cal-giorno:hover:not([aria-selected="true"]),
+.cal-mese:hover:not([aria-selected="true"]),
+.cal-voce-ora:hover:not([aria-selected="true"]),
+.cal-anno-testa:hover {
+  background: var(--l2);
+  color: var(--t1);
+  box-shadow:
+    inset 0 0 0 1px rgb(from var(--accent) r g b / 40%),
+    0 0 14px 2px rgb(from var(--accent) r g b / 45%);
+}
+
+/* Sulla scelta il mouse aggiunge il bagliore all'ombra. */
+.cal-giorno[aria-selected="true"]:hover,
+.cal-mese[aria-selected="true"]:hover,
+.cal-voce-ora[aria-selected="true"]:hover {
+  background: rgb(from var(--accent) r g b / 22%);
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 7px 14px -5px rgb(from var(--accent) r g b / 75%),
+    0 0 16px 2px rgb(from var(--accent) r g b / 50%);
+}
+
+/* Anni e mesi: la lista degli anni, quello aperto mostra i dodici mesi in griglia (come in Windows). */
+.cal-anni {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -8px -6px;
+  padding: 0 8px 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.cal-anno-testa {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-chip);
+  background: transparent;
+  font: var(--text-figure);
+  font-size: 12.5px;
+  text-align: left;
+  color: var(--t2);
+  cursor: pointer;
+  transition: background var(--dur-state) var(--ease), box-shadow var(--dur-state) var(--ease);
+}
+
+.cal-anno.aperto .cal-anno-testa {
+  font: var(--text-label);
+  color: var(--t1);
+}
+
+.cal-mesi {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 4px 0 8px;
+  animation: t-fade-in var(--dur-state) var(--ease);
+}
+
+.cal-mese {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--chip-bg);
+  font: var(--text-label);
+  text-align: center;
+  color: var(--t1);
+  cursor: pointer;
+}
+
+.cal-mese.oggi:not([aria-selected="true"]) {
+  box-shadow: inset 0 0 0 1px rgb(from var(--accent) r g b / 60%);
+}
+
+/* Ore e minuti: in cima l'anteprima dell'ora, all'altezza di mese e anno; sotto due colonne che scorrono,
+   con le frecce sopra e sotto e le voci che sfumano verso di loro. La scelta parte al centro. */
+.cal-ora {
+  display: flex;
+  flex-direction: column;
+  width: 108px;
+  padding: 8px 6px 4px;
+  box-shadow: inset 1px 0 0 var(--l1);
+}
+
+.cal-ora-anteprima {
+  flex: none;
+  width: 100%;
+  height: 30px;
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-chip);
+  outline: none;
+  background: var(--chip-bg);
+  font: var(--text-figure);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: var(--t1);
+  caret-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--l1);
+  cursor: text;
+  transition: box-shadow var(--dur-state) var(--ease), background var(--dur-state) var(--ease);
+}
+
+.cal-ora-anteprima::placeholder {
+  color: var(--t3);
+}
+
+.cal-ora-anteprima::selection {
+  background: rgb(from var(--accent) r g b / 35%);
+}
+
+.cal-ora-anteprima:hover:not(:focus) {
+  background: var(--l2);
+  box-shadow:
+    inset 0 0 0 1px rgb(from var(--accent) r g b / 40%),
+    0 0 14px 2px rgb(from var(--accent) r g b / 45%);
+}
+
+/* Mentre si scrive: anello d'accento acceso, come la scelta. */
+.cal-ora-anteprima:focus {
+  background: rgb(from var(--accent) r g b / 10%);
+  box-shadow:
+    inset 0 0 0 1px rgb(from var(--accent) r g b / 65%),
+    0 0 10px 0 rgb(from var(--accent) r g b / 25%);
+}
+
+/* Ora che non esiste: torna quella di prima con uno scossone rosso. */
+.cal-ora-anteprima.errore {
+  box-shadow:
+    inset 0 0 0 1px var(--bad),
+    0 0 12px 1px rgb(from var(--bad) r g b / 45%);
+  animation: ora-sbagliata 0.42s var(--ease);
+}
+
+@keyframes ora-sbagliata {
+  20%,
+  60% {
+    translate: -3px 0;
+  }
+
+  40%,
+  80% {
+    translate: 3px 0;
+  }
+}
+
+.cal-colonne-ora {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-height: 0;
+}
+
+.cal-colonna-ora {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cal-freccia {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-chip);
+  background: transparent;
+  color: var(--t3);
+  cursor: pointer;
+  transition: color var(--dur-state) var(--ease), background var(--dur-state) var(--ease);
+}
+
+.cal-freccia:hover {
+  background: var(--l1);
+  color: var(--t1);
+}
+
+.cal-freccia .ico {
+  width: 13px;
+  height: 13px;
+}
+
+.cal-colonna {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 92px 4px; /* anche 00 e 59 possono stare al centro */
+  overflow-y: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, rgb(0 0 0) 30%, rgb(0 0 0) 70%, transparent);
+}
+
+.cal-voce-ora {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-chip);
+  background: transparent;
+  font: var(--text-figure);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--t2);
+  cursor: pointer;
+}
+
+.cal-piede {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 6px 8px;
+  box-shadow: inset 0 1px 0 var(--l1);
+}
+
+.cal-piede .t-btn:first-child {
+  margin-right: auto;
+}
+
+/* Bottoni del piede: al passaggio del mouse lo stesso bagliore leggero di giorni e ore. */
+.cal-piede .t-btn {
+  transition:
+    background-color var(--dur-state) var(--ease),
+    color var(--dur-state) var(--ease),
+    box-shadow var(--dur-state) var(--ease),
+    filter var(--dur-state) var(--ease);
+}
+
+.cal-piede .t-btn.quiet:hover {
+  background: var(--l2);
+  color: var(--t1);
+  box-shadow:
+    inset 0 0 0 1px rgb(from var(--accent) r g b / 40%),
+    0 0 14px 2px rgb(from var(--accent) r g b / 45%);
+}
+
+.cal-piede .t-btn.primary:hover {
+  background: var(--grad);
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    0 6px 16px -8px rgb(from var(--accent) r g b / 80%),
+    0 0 16px 3px rgb(from var(--accent) r g b / 60%);
+}
+
+.cal-piede .t-btn:active {
+  filter: none;
+}

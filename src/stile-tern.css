@@ -3,6 +3,7 @@
    Le parti delle task (grafo, nodi, filtri, tendina, catena di verifica) stanno in stile-tern-task.css. */
 @import url("./tern-ui/tern-ui.css");
 @import url("./stile-tern-task.css");
+@import url("./stile-tern-roadmap.css");
 @import url("./tema-titanium.css");
 
 html,

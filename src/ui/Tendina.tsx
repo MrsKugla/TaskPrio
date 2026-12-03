@@ -8,6 +8,7 @@ import {
   cambiaStato,
   dipendenti,
   eliminaTask,
+  impostaInizio,
   modificaTask,
   motivoNonAtomica,
   riapri,
@@ -23,6 +24,7 @@ import {
 import { ETICHETTE_FOCUS, ETICHETTE_PRIORITA, ETICHETTE_STATO, ETICHETTE_TEMPO, Etichetta, IconaFocus, Pallini } from "./aspetto";
 import { CatenaVerifica } from "./CatenaVerifica";
 import { Conferma } from "./Dialoghi";
+import { CampoInizio } from "./Inizio";
 import { Icona, TERN } from "./schermo";
 
 type Props = {
@@ -218,6 +220,11 @@ export function Tendina({ progetto, task, effettive, applica, onChiudi, onApri, 
             }}
             onBlur={() => setTitolo(task.titolo)}
           />
+        </label>
+
+        <label className="t-field">
+          <Etichetta>Inizio</Etichetta>
+          <CampoInizio inizio={task.inizio} onCambia={(inizio) => applica(impostaInizio(progetto, task.id, inizio))} />
         </label>
 
         <label className="t-field">

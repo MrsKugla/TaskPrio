@@ -24,8 +24,9 @@ import { RegolaCrt } from "./RegolaCrt";
 import { Icona, STILE, Scelta, TERN, applicaSchermo, leggiSchermo, schermoIniziale, type Schermo } from "./schermo";
 import { Avviso, Conferma, ChiediTesto } from "./Dialoghi";
 import { Tendina } from "./Tendina";
+import { Roadmap } from "./Roadmap";
 
-type Pagina = "home" | "impostazioni";
+type Pagina = "home" | "roadmap" | "impostazioni";
 type Dialogo =
   | { tipo: "nuovo" }
   | { tipo: "rinomina"; progetto: Progetto }
@@ -61,6 +62,9 @@ export function App() {
   const [filtri, setFiltri] = useState<Filtri>(FILTRI_INIZIALI);
   // Durante il focus i filtri restano fermi: uscendo tornano quelli di prima.
   const [focusId, setFocusId] = useState<string | null>(null);
+  // Roadmap: ordine delle colonne scelto trascinando e colonne chiuse al solo nome.
+  const [ordineRoadmap, setOrdineRoadmap] = useState<string[]>([]);
+  const [roadmapChiuse, setRoadmapChiuse] = useState<string[]>([]);
 
   useEffect(() => {
     getVersion().then(setVersione);
@@ -84,6 +88,8 @@ export function App() {
     setAttivoId(ultimo?.id ?? null);
     setTaskId(null);
     setFocusId(null);
+    setOrdineRoadmap(dati.ordineRoadmap);
+    setRoadmapChiuse(dati.roadmapChiuse);
   };
 
   useEffect(() => {
@@ -160,6 +166,14 @@ export function App() {
     setSchermo((s) => ({ ...s, colori }));
     persistenza.impostaColori(colori).catch(segnalaErrore);
   };
+  const cambiaOrdineRoadmap = (ordine: string[]) => {
+    setOrdineRoadmap(ordine);
+    persistenza.impostaOrdineRoadmap(ordine).catch(segnalaErrore);
+  };
+  const cambiaRoadmapChiuse = (chiuse: string[]) => {
+    setRoadmapChiuse(chiuse);
+    persistenza.impostaRoadmapChiuse(chiuse).catch(segnalaErrore);
+  };
   const salvaCrt = () => persistenza.impostaCrt(schermo.crt).catch(segnalaErrore);
   // Lo stile cambia tutta la pagina: si salva, poi la finestra si ricarica con l'altro foglio.
   const cambiaStile = async (stile: persistenza.Stile) => {
@@ -234,6 +248,9 @@ export function App() {
         )}
         <VoceMenu attiva={pagina === "home"} icona="home" onClick={() => setPagina("home")}>
           Home
+        </VoceMenu>
+        <VoceMenu attiva={pagina === "roadmap"} icona="columns" onClick={() => setPagina("roadmap")}>
+          Roadmap
         </VoceMenu>
         <VoceMenu attiva={pagina === "impostazioni"} icona="gear" onClick={() => setPagina("impostazioni")}>
           Impostazioni
@@ -323,6 +340,15 @@ export function App() {
           )
         ) : progetti === null ? (
           <p className={TERN ? "t-empty" : "vuoto"}>Caricamento…</p>
+        ) : pagina === "roadmap" ? (
+          <Roadmap
+            progetti={progetti}
+            ordine={ordineRoadmap}
+            chiuse={roadmapChiuse}
+            applica={applica}
+            onOrdine={cambiaOrdineRoadmap}
+            onChiuse={cambiaRoadmapChiuse}
+          />
         ) : (
           <>
             <header className="barra">
